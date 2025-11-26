@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package user;
+
+option go_package = "gen/go/user";
+
+service UserService {
+  // カーソルベースのページネーションでユーザー一覧を取得
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+
+  // 単一ユーザーを取得
+  rpc GetUser(GetUserRequest) returns (User);
+}
+
+message ListUsersRequest {
+  // ページネーション引数
+  optional int32 first = 1;   // 先頭からN件取得
+  optional string after = 2;  // このカーソル以降を取得
+  optional int32 last = 3;    // 末尾からN件取得
+  optional string before = 4; // このカーソル以前を取得
+}
+
+message ListUsersResponse {
+  repeated UserEdge edges = 1;
+  PageInfo page_info = 2;
+  int32 total_count = 3;
+}
+
+message UserEdge {
+  User node = 1;
+  string cursor = 2;
+}
+
+message PageInfo {
+  bool has_next_page = 1;
+  bool has_previous_page = 2;
+  optional string start_cursor = 3;
+  optional string end_cursor = 4;
+}
+
+message GetUserRequest {
+  string id = 1;
+}
+
+message User {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  int32 age = 4;
+}

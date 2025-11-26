@@ -1,0 +1,86 @@
+schema
+  @server(port: 8000)
+  @upstream(httpCache: 42, batch: {delay: 10})
+  @link(id: "user", src: "proto/user/user.proto", type: Protobuf) {
+  query: Query
+}
+
+input ListUsersInput {
+  "先頭からN件取得"
+  first: Int
+  "このカーソル以降を取得"
+  after: String
+  "末尾からN件取得"
+  last: Int
+  "このカーソル以前を取得"
+  before: String
+}
+
+type Query {
+  """
+  Relay Cursor Connections仕様に準拠したユーザー一覧取得
+  https://relay.dev/graphql/connections.htm
+  """
+  users(input: ListUsersInput): UserConnection!
+    @grpc(
+      url: "http://localhost:50051"
+      method: "user.UserService.ListUsers"
+      body: "{{.args.input}}"
+    )
+
+  """
+  単一ユーザーを取得
+  """
+  user(id: String!): User
+    @grpc(
+      url: "http://localhost:50051"
+      method: "user.UserService.GetUser"
+      body: {id: "{{.args.id}}"}
+    )
+}
+
+"""
+Relay Connection仕様に準拠したユーザー接続型
+"""
+type UserConnection {
+  "エッジのリスト"
+  edges: [UserEdge!]!
+  "ページ情報"
+  pageInfo: PageInfo
+  "総件数"
+  totalCount: Int!
+}
+
+"""
+Relay Edge仕様に準拠したユーザーエッジ型
+"""
+type UserEdge {
+  "ユーザーノード"
+  node: User
+  "このエッジのカーソル"
+  cursor: String!
+}
+
+"""
+Relay PageInfo仕様に準拠したページ情報型
+"""
+type PageInfo {
+  "次のページが存在するか"
+  hasNextPage: Boolean!
+  "前のページが存在するか"
+  hasPreviousPage: Boolean!
+  "最初のエッジのカーソル"
+  startCursor: String
+  "最後のエッジのカーソル"
+  endCursor: String
+}
+
+"""
+ユーザー型
+"""
+type User {
+  id: String!
+  name: String!
+  email: String!
+  age: Int!
+}
